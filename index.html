@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ckb" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cafe POS System</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <section id="loginPage" class="login-page">
+    <div class="login-box">
+      <h1>☕ سیستەمی قاوەخانە</h1>
+      <p>چوونەژوورەوەی کاشێر</p>
+      <input id="username" placeholder="ناوی بەکارهێنەر" />
+      <input id="password" type="password" placeholder="پاسۆرد" />
+      <button onclick="login()">چوونەژوورەوە</button>
+      <p id="loginError" style="color:#b42318; font-weight:bold;"></p>
+      <small>Username: admin | Password: 1234</small>
+    </div>
+  </section>
+
+  <section id="app" class="hidden">
+    <header>
+      <h2>☕ Cafe POS System</h2>
+      <div style="display:flex; gap:8px; width:280px;">
+        <button class="light" onclick="changePassword()">گۆڕینی پاسۆرد</button>
+        <button class="danger" onclick="logout()">چوونەدەرەوە</button>
+      </div>
+    </header>
+
+    <div class="container">
+      <main>
+        <div class="stats">
+          <div class="stat"><h3>کۆی فرۆشی ئەمڕۆ</h3><p id="todayTotal">0 د.ع</p></div>
+          <div class="stat"><h3>ژمارەی داواکاری</h3><p id="todayOrders">0</p></div>
+          <div class="stat"><h3>ژمارەی کاڵای فرۆشراو</h3><p id="todayItems">0</p></div>
+        </div>
+
+        <div class="card">
+          <h3>مینیوی قاوەخانە</h3>
+          <div class="filters">
+            <input id="searchInput" placeholder="گەڕان بە ناوی کاڵا..." oninput="renderMenu()" />
+            <select id="categoryFilter" onchange="renderMenu()">
+              <option value="all">هەموو بەشەکان</option>
+              <option value="coffee">قاوە</option>
+              <option value="tea">چا</option>
+              <option value="cold">خواردنەوەی سارد</option>
+              <option value="dessert">شیرینی</option>
+              <option value="food">خواردن</option>
+            </select>
+          </div>
+          <div id="menuGrid" class="menu-grid"></div>
+        </div>
+
+        <div class="card" style="margin-top:15px;">
+          <h3>زیادکردنی کاڵای نوێ</h3>
+          <div class="admin-form">
+            <input id="newName" placeholder="ناوی کاڵا" />
+            <input id="newPrice" type="number" placeholder="نرخ" />
+            <select id="newCategory">
+              <option value="coffee">قاوە</option>
+              <option value="tea">چا</option>
+              <option value="cold">خواردنەوەی سارد</option>
+              <option value="dessert">شیرینی</option>
+              <option value="food">خواردن</option>
+            </select>
+            <input id="newEmoji" placeholder="ئیمۆجی، نموونە ☕" />
+          </div>
+          <button class="success" onclick="addNewProduct()">زیادکردن</button>
+          <button class="light" onclick="resetProducts()">گەڕاندنەوەی مینیوی بنەڕەت</button>
+        </div>
+
+        <div class="card" style="margin-top:15px;">
+          <h3>فرۆشتنەکانی ئەمڕۆ</h3>
+          <table class="sales-table">
+            <thead><tr><th>کات</th><th>مێز</th><th>پارەدان</th><th>کۆی گشتی</th></tr></thead>
+            <tbody id="salesBody"></tbody>
+          </table>
+        </div>
+      </main>
+
+      <aside>
+        <div class="card">
+          <h3>داواکاری نوێ</h3>
+          <input id="tableNumber" placeholder="ژمارەی مێز، نموونە: 5" />
+          <input id="customerName" placeholder="ناوی کڕیار، ئارەزوومەندانە" />
+          <select id="paymentMethod">
+            <option value="Cash">Cash - نەقد</option>
+            <option value="Card">Card - کارت</option>
+            <option value="Debt">Debt - قەرز</option>
+          </select>
+          <input id="discountInput" type="number" value="0" min="0" max="100" placeholder="داشکاندن %" oninput="renderCart()" />
+          <div id="cartItems"></div>
+          <div class="totals">
+            <div><span>کۆی بێ داشکاندن</span><span id="subtotal">0 د.ع</span></div>
+            <div><span>داشکاندن</span><span id="discountAmount">0 د.ع</span></div>
+            <div class="total-main"><span>کۆی گشتی</span><span id="grandTotal">0 د.ع</span></div>
+          </div>
+          <button class="success" onclick="checkout()">تەواوکردن و چاپی پسوڵە</button>
+          <button class="danger" onclick="clearCart()">سڕینەوەی داواکاری</button>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <div id="receipt"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
