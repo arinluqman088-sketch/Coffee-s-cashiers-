@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="ckb" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cafe POS System</title>
+  <style>
+    * { box-sizing: border-box; font-family: Arial, sans-serif; }
+    body { margin: 0; background: #f3eee7; color: #2b2118; }
+    .login-page {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      padding: 20px; background: linear-gradient(135deg, #2b2118, #8b5e34);
+    }
+    .login-box {
+      background: white; width: 100%; max-width: 380px; padding: 25px; border-radius: 20px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.25); text-align: center;
+    }
+    .login-box h1 { margin: 0 0 10px; color: #5b3517; }
+    input, select, button {
+      width: 100%; padding: 12px; margin: 7px 0; border-radius: 12px;
+      border: 1px solid #ddd; font-size: 15px;
+    }
+    button { border: none; cursor: pointer; background: #6b3f1f; color: white; font-weight: bold; }
+    button:hover { opacity: 0.92; }
+    .danger { background: #b42318; }
+    .success { background: #157347; }
+    .light { background: #efe4d4; color: #3b2818; }
+    .hidden { display: none !important; }
+    header {
+      background: #2b2118; color: white; padding: 15px 20px; display: flex;
+      justify-content: space-between; align-items: center; gap: 15px; flex-wrap: wrap;
+    }
+    header h2 { margin: 0; }
+    .container { padding: 18px; display: grid; grid-template-columns: 1.3fr 0.8fr; gap: 18px; }
+    .card { background: white; border-radius: 18px; padding: 15px; box-shadow: 0 5px 20px rgba(0,0,0,0.08); }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 15px; }
+    .stat { background: #fff8ef; border-radius: 16px; padding: 15px; border: 1px solid #ead7c1; }
+    .stat h3 { margin: 0; color: #6b3f1f; font-size: 15px; }
+    .stat p { margin: 8px 0 0; font-size: 22px; font-weight: bold; }
+    .filters { display: grid; grid-template-columns: 1fr 180px; gap: 10px; margin-bottom: 15px; }
+    .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 12px; }
+    .product {
+      background: #fff8ef; border: 1px solid #ead7c1; border-radius: 16px; padding: 14px;
+      text-align: center; cursor: pointer; transition: 0.2s; position: relative;
+    }
+    .product:hover { transform: translateY(-3px); box-shadow: 0 8px 18px rgba(0,0,0,0.1); }
+    .product .emoji { font-size: 32px; margin-bottom: 8px; }
+    .product h4 { margin: 5px 0; }
+    .product p { margin: 0; color: #6b3f1f; font-weight: bold; }
+    .delete-product {
+      position: absolute; top: 7px; left: 7px; width: 28px; height: 28px; padding: 0;
+      border-radius: 50%; background: #b42318; font-size: 13px;
+    }
+    .order-item {
+      display: grid; grid-template-columns: 1fr 80px 70px 35px; gap: 6px; align-items: center;
+      padding: 8px 0; border-bottom: 1px solid #eee;
+    }
+    .qty-box { display: flex; gap: 3px; align-items: center; }
+    .qty-box button { width: 25px; height: 25px; padding: 0; border-radius: 7px; }
+    .qty-box span { min-width: 20px; text-align: center; font-weight: bold; }
+    .totals { margin-top: 12px; background: #fff8ef; padding: 12px; border-radius: 14px; }
+    .totals div { display: flex; justify-content: space-between; margin: 8px 0; }
+    .total-main { font-size: 20px; font-weight: bold; color: #5b3517; border-top: 1px solid #e4c9aa; padding-top: 10px; }
+    .admin-form { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 8px; margin-top: 12px; }
+    .sales-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+    .sales-table th, .sales-table td { border-bottom: 1px solid #eee; padding: 9px; text-align: right; }
+    #receipt { display: none; }
+    @media print {
+      body * { visibility: hidden; }
+      #receipt, #receipt * { visibility: visible; }
+      #receipt {
+        display: block; position: absolute; top: 0; right: 0; width: 280px;
+        padding: 15px; background: white; color: black; font-size: 13px;
+      }
+    }
+    @media (max-width: 900px) {
+      .container { grid-template-columns: 1fr; }
+      .stats { grid-template-columns: 1fr; }
+      .filters { grid-template-columns: 1fr; }
+      .admin-form { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <section id="loginPage" class="login-page">
+    <div class="login-box">
+      <h1>☕ سیستەمی قاوەخانە</h1>
+      <p>چوونەژوورەوەی کاشێر</p>
+      <input id="username" placeholder="ناوی بەکارهێنەر" />
+      <input id="password" type="password" placeholder="پاسۆرد" />
+      <button onclick="login()">چوونەژوورەوە</button>
+      <p id="loginError" style="color:#b42318; font-weight:bold;"></p>
+      <small>Username: admin | Password: 1234</small>
+    </div>
+  </section>
+
+  <section id="app" class="hidden">
+    <header>
+      <h2>☕ Cafe POS System</h2>
+      <div style="display:flex; gap:8px; width:280px;">
+        <button class="light" onclick="changePassword()">گۆڕینی پاسۆرد</button>
+        <button class="danger" onclick="logout()">چوونەدەرەوە</button>
+      </div>
+    </header>
+
+    <div class="container">
+      <main>
+        <div class="stats">
+          <div class="stat"><h3>کۆی فرۆشی ئەمڕۆ</h3><p id="todayTotal">0 د.ع</p></div>
+          <div class="stat"><h3>ژمارەی داواکاری</h3><p id="todayOrders">0</p></div>
+          <div class="stat"><h3>ژمارەی کاڵای فرۆشراو</h3><p id="todayItems">0</p></div>
+        </div>
+
+        <div class="card">
+          <h3>مینیوی قاوەخانە</h3>
+          <div class="filters">
+            <input id="searchInput" placeholder="گەڕان بە ناوی کاڵا..." oninput="renderMenu()" />
+            <select id="categoryFilter" onchange="renderMenu()">
+              <option value="all">هەموو بەشەکان</option>
+              <option value="coffee">قاوە</option>
+              <option value="tea">چا</option>
+              <option value="cold">خواردنەوەی سارد</option>
+              <option value="dessert">شیرینی</option>
+              <option value="food">خواردن</option>
+            </select>
+          </div>
+          <div id="menuGrid" class="menu-grid"></div>
+        </div>
+
+        <div class="card" style="margin-top:15px;">
+          <h3>زیادکردنی کاڵای نوێ</h3>
+          <div class="admin-form">
+            <input id="newName" placeholder="ناوی کاڵا" />
+            <input id="newPrice" type="number" placeholder="نرخ" />
+            <select id="newCategory">
+              <option value="coffee">قاوە</option>
+              <option value="tea">چا</option>
+              <option value="cold">خواردنەوەی سارد</option>
+              <option value="dessert">شیرینی</option>
+              <option value="food">خواردن</option>
+            </select>
+            <input id="newEmoji" placeholder="ئیمۆجی، نموونە ☕" />
+          </div>
+          <button class="success" onclick="addNewProduct()">زیادکردن</button>
+          <button class="light" onclick="resetProducts()">گەڕاندنەوەی مینیوی بنەڕەت</button>
+        </div>
+
+        <div class="card" style="margin-top:15px;">
+          <h3>فرۆشتنەکانی ئەمڕۆ</h3>
+          <table class="sales-table">
+            <thead><tr><th>کات</th><th>مێز</th><th>پارەدان</th><th>کۆی گشتی</th></tr></thead>
+            <tbody id="salesBody"></tbody>
+          </table>
+        </div>
+      </main>
+
+      <aside>
+        <div class="card">
+          <h3>داواکاری نوێ</h3>
+          <input id="tableNumber" placeholder="ژمارەی مێز، نموونە: 5" />
+          <input id="customerName" placeholder="ناوی کڕیار، ئارەزوومەندانە" />
+          <select id="paymentMethod">
+            <option value="Cash">Cash - نەقد</option>
+            <option value="Card">Card - کارت</option>
+            <option value="Debt">Debt - قەرز</option>
+          </select>
+          <input id="discountInput" type="number" value="0" min="0" max="100" placeholder="داشکاندن %" oninput="renderCart()" />
+          <div id="cartItems"></div>
+          <div class="totals">
+            <div><span>کۆی بێ داشکاندن</span><span id="subtotal">0 د.ع</span></div>
+            <div><span>داشکاندن</span><span id="discountAmount">0 د.ع</span></div>
+            <div class="total-main"><span>کۆی گشتی</span><span id="grandTotal">0 د.ع</span></div>
+          </div>
+          <button class="success" onclick="checkout()">تەواوکردن و چاپی پسوڵە</button>
+          <button class="danger" onclick="clearCart()">سڕینەوەی داواکاری</button>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <div id="receipt"></div>
+
+  <script>
+    const defaultProducts = [
+      { id: 1, name: "Espresso", price: 2000, category: "coffee", emoji: "☕" },
+      { id: 2, name: "Americano", price: 2500, category: "coffee", emoji: "☕" },
+      { id: 3, name: "Latte", price: 3500, category: "coffee", emoji: "🥛" },
+      { id: 4, name: "Cappuccino", price: 3500, category: "coffee", emoji: "☕" },
+      { id: 5, name: "Kurdish Tea", price: 1000, category: "tea", emoji: "🫖" },
+      { id: 6, name: "Green Tea", price: 1500, category: "tea", emoji: "🍵" },
+      { id: 7, name: "Iced Coffee", price: 4000, category: "cold", emoji: "🧊" },
+      { id: 8, name: "Lemonade", price: 3000, category: "cold", emoji: "🍋" },
+      { id: 9, name: "Cheesecake", price: 4000, category: "dessert", emoji: "🍰" },
+      { id: 10, name: "Chocolate Cake", price: 3500, category: "dessert", emoji: "🍫" },
+      { id: 11, name: "Burger", price: 6000, category: "food", emoji: "🍔" },
+      { id: 12, name: "Pizza Slice", price: 5000, category: "food", emoji: "🍕" }
+    ];
+
+    let products = JSON.parse(localStorage.getItem("cafe_products")) || defaultProducts;
+    let cart = [];
+
+    function formatMoney(num) {
+      return Number(num).toLocaleString() + " د.ع";
+    }
+
+    function login() {
+      const user = document.getElementById("username").value.trim();
+      const pass = document.getElementById("password").value.trim();
+      const savedUser = localStorage.getItem("cafe_user") || "admin";
+      const savedPass = localStorage.getItem("cafe_pass") || "1234";
+
+      if (user === savedUser && pass === savedPass) {
+        document.getElementById("loginPage").classList.add("hidden");
+        document.getElementById("app").classList.remove("hidden");
+        renderMenu();
+        renderCart();
+        renderSales();
+      } else {
+        document.getElementById("loginError").innerText = "ناوی بەکارهێنەر یان پاسۆرد هەڵەیە";
+      }
+    }
+
+    function logout() {
+      document.getElementById("app").classList.add("hidden");
+      document.getElementById("loginPage").classList.remove("hidden");
+      document.getElementById("username").value = "";
+      document.getElementById("password").value = "";
+    }
+
+    function changePassword() {
+      const oldPass = prompt("پاسۆردی کۆن بنووسە:");
+      const savedPass = localStorage.getItem("cafe_pass") || "1234";
+      if (oldPass !== savedPass) {
+        alert("پاسۆردی کۆن هەڵەیە");
+        return;
+      }
+      const newPass = prompt("پاسۆردی نوێ بنووسە:");
+      if (!newPass || newPass.length < 4) {
+        alert("پاسۆرد نابێت لە 4 پیت کەمتر بێت");
+        return;
+      }
+      localStorage.setItem("cafe_pass", newPass);
+      alert("پاسۆرد بە سەرکەوتوویی گۆڕا");
+    }
+
+    function renderMenu() {
+      const grid = document.getElementById("menuGrid");
+      const search = document.getElementById("searchInput").value.toLowerCase();
+      const cat = document.getElementById("categoryFilter").value;
+      grid.innerHTML = "";
+
+      products
+        .filter(p => cat === "all" || p.category === cat)
+        .filter(p => p.name.toLowerCase().includes(search))
+        .forEach(product => {
+          const div = document.createElement("div");
+          div.className = "product";
+          div.onclick = () => addToCart(product.id);
+          div.innerHTML = `
+            <button class="delete-product" onclick="event.stopPropagation(); deleteProduct(${product.id})">×</button>
+            <div class="emoji">${product.emoji}</div>
+            <h4>${product.name}</h4>
+            <p>${formatMoney(product.price)}</p>
+          `;
+          grid.appendChild(div);
+        });
+    }
+
+    function addToCart(id) {
+      const product = products.find(p => p.id === id);
+      const existing = cart.find(item => item.id === id);
+      if (existing) existing.qty++;
+      else cart.push({ ...product, qty: 1 });
+      renderCart();
+    }
+
+    function renderCart() {
+      const box = document.getElementById("cartItems");
+      box.innerHTML = "";
+      let subtotal = 0;
+
+      cart.forEach(item => {
+        subtotal += item.price * item.qty;
+        const div = document.createElement("div");
+        div.className = "order-item";
+        div.innerHTML = `
+          <div><b>${item.name}</b><br><small>${formatMoney(item.price)}</small></div>
+          <div class="qty-box">
+            <button onclick="changeQty(${item.id}, -1)">-</button>
+            <span>${item.qty}</span>
+            <button onclick="changeQty(${item.id}, 1)">+</button>
+          </div>
+          <div>${formatMoney(item.price * item.qty)}</div>
+          <button class="danger" onclick="removeItem(${item.id})">×</button>
+        `;
+        box.appendChild(div);
+      });
+
+      const discountPercent = Number(document.getElementById("discountInput").value) || 0;
+      const discountAmount = subtotal * discountPercent / 100;
+      const grandTotal = subtotal - discountAmount;
+
+      document.getElementById("subtotal").innerText = formatMoney(subtotal);
+      document.getElementById("discountAmount").innerText = formatMoney(discountAmount);
+      document.getElementById("grandTotal").innerText = formatMoney(grandTotal);
+    }
+
+    function changeQty(id, amount) {
+      const item = cart.find(i => i.id === id);
+      if (!item) return;
+      item.qty += amount;
+      if (item.qty <= 0) cart = cart.filter(i => i.id !== id);
+      renderCart();
+    }
+
+    function removeItem(id) {
+      cart = cart.filter(i => i.id !== id);
+      renderCart();
+    }
+
+    function clearCart() {
+      cart = [];
+      document.getElementById("tableNumber").value = "";
+      document.getElementById("customerName").value = "";
+      document.getElementById("discountInput").value = 0;
+      renderCart();
+    }
+
+    function checkout() {
+      if (cart.length === 0) {
+        alert("هیچ کاڵایەک زیاد نەکراوە");
+        return;
+      }
+
+      const table = document.getElementById("tableNumber").value || "بێ ژمارە";
+      const customer = document.getElementById("customerName").value || "کڕیار";
+      const payment = document.getElementById("paymentMethod").value;
+      const discountPercent = Number(document.getElementById("discountInput").value) || 0;
+      const subtotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+      const discountAmount = subtotal * discountPercent / 100;
+      const total = subtotal - discountAmount;
+      const totalItems = cart.reduce((sum, item) => sum + item.qty, 0);
+
+      const order = {
+        id: Date.now(),
+        date: new Date().toLocaleDateString(),
+        time: new Date().toLocaleTimeString(),
+        table,
+        customer,
+        payment,
+        items: cart,
+        subtotal,
+        discountPercent,
+        discountAmount,
+        total,
+        totalItems
+      };
+
+      const sales = JSON.parse(localStorage.getItem("cafe_sales")) || [];
+      sales.push(order);
+      localStorage.setItem("cafe_sales", JSON.stringify(sales));
+
+      printReceipt(order);
+      clearCart();
+      renderSales();
+    }
+
+    function printReceipt(order) {
+      const receipt = document.getElementById("receipt");
+      let itemsHtml = "";
+      order.items.forEach(item => {
+        itemsHtml += `
+          <div style="display:flex; justify-content:space-between; border-bottom:1px dashed #999; padding:5px 0;">
+            <span>${item.name} × ${item.qty}</span>
+            <span>${formatMoney(item.price * item.qty)}</span>
+          </div>
+        `;
+      });
+
+      receipt.innerHTML = `
+        <div style="text-align:center;"><h2>☕ قاوەخانە</h2><p>پسوڵەی فرۆشتن</p></div>
+        <hr>
+        <p><b>کات:</b> ${order.time}</p>
+        <p><b>بەروار:</b> ${order.date}</p>
+        <p><b>مێز:</b> ${order.table}</p>
+        <p><b>کڕیار:</b> ${order.customer}</p>
+        <p><b>پارەدان:</b> ${order.payment}</p>
+        <hr>
+        ${itemsHtml}
+        <hr>
+        <p style="display:flex; justify-content:space-between;"><b>کۆ:</b><span>${formatMoney(order.subtotal)}</span></p>
+        <p style="display:flex; justify-content:space-between;"><b>داشکاندن:</b><span>${formatMoney(order.discountAmount)}</span></p>
+        <h3 style="display:flex; justify-content:space-between;"><span>کۆی گشتی:</span><span>${formatMoney(order.total)}</span></h3>
+        <hr>
+        <p style="text-align:center;">سوپاس بۆ سەردانتان ❤️</p>
+      `;
+
+      window.print();
+    }
+
+    function renderSales() {
+      const sales = JSON.parse(localStorage.getItem("cafe_sales")) || [];
+      const today = new Date().toLocaleDateString();
+      const todaySales = sales.filter(s => s.date === today);
+      const total = todaySales.reduce((sum, s) => sum + s.total, 0);
+      const orders = todaySales.length;
+      const items = todaySales.reduce((sum, s) => sum + s.totalItems, 0);
+
+      document.getElementById("todayTotal").innerText = formatMoney(total);
+      document.getElementById("todayOrders").innerText = orders;
+      document.getElementById("todayItems").innerText = items;
+
+      const body = document.getElementById("salesBody");
+      body.innerHTML = "";
+      todaySales.slice().reverse().forEach(sale => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td>${sale.time}</td><td>${sale.table}</td><td>${sale.payment}</td><td>${formatMoney(sale.total)}</td>`;
+        body.appendChild(tr);
+      });
+    }
+
+    function addNewProduct() {
+      const name = document.getElementById("newName").value.trim();
+      const price = Number(document.getElementById("newPrice").value);
+      const category = document.getElementById("newCategory").value;
+      const emoji = document.getElementById("newEmoji").value.trim() || "☕";
+
+      if (!name || !price) {
+        alert("تکایە ناو و نرخ بنووسە");
+        return;
+      }
+
+      const product = { id: Date.now(), name, price, category, emoji };
+      products.push(product);
+      localStorage.setItem("cafe_products", JSON.stringify(products));
+
+      document.getElementById("newName").value = "";
+      document.getElementById("newPrice").value = "";
+      document.getElementById("newEmoji").value = "";
+      renderMenu();
+    }
+
+    function deleteProduct(id) {
+      const ok = confirm("دڵنیایت ئەم کاڵایە بسڕیتەوە؟");
+      if (!ok) return;
+      products = products.filter(p => p.id !== id);
+      localStorage.setItem("cafe_products", JSON.stringify(products));
+      renderMenu();
+    }
+
+    function resetProducts() {
+      const ok = confirm("دڵنیایت مینیو بگەڕێتەوە بۆ بنەڕەت؟");
+      if (!ok) return;
+      products = defaultProducts;
+      localStorage.setItem("cafe_products", JSON.stringify(products));
+      renderMenu();
+    }
+  </script>
+</body>
+</html>
